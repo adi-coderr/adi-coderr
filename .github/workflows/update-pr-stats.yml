@@ -1,9 +1,9 @@
-name: Update PR Stats
+name: Update Profile Stats
 
 on:
   schedule:
-    # Runs every 6 hours
-    - cron: "0 */6 * * *"
+    # Runs every hour so the streak card stays current (commits only when something changed)
+    - cron: "0 * * * *"
   workflow_dispatch: # Allow manual trigger
 
 permissions:
@@ -12,6 +12,10 @@ permissions:
 jobs:
   update-pr-stats:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: update-profile-stats
+      cancel-in-progress: false
 
     steps:
       - name: Checkout repository
@@ -29,8 +33,21 @@ jobs:
           GITHUB_WORKSPACE: ${{ github.workspace }}
         run: python .github/scripts/update-pr-stats.py
 
+      - name: Generate streak card
+        # Run even if an earlier step failed, so one broken update doesn't block the other
+        if: ${{ !cancelled() }}
+        env:
+          # GraphQL needs a token; the built-in one is enough for public contributions
+          GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+          GITHUB_USERNAME: ${{ github.repository_owner }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: python .github/scripts/update-streak.py
+
       - name: Commit and push changes
+        # Run even if an earlier step failed, so one broken update doesn't block the other
+        if: ${{ !cancelled() }}
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git diff --quiet README.md || (git add README.md && git commit -m "chore: update PR stats" && git pull --rebase && git push)
+          git add README.md assets/streak.svg
+          git diff --cached --quiet || (git commit -m "chore: update profile stats" && git pull --rebase && git push)

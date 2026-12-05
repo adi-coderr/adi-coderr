@@ -50,7 +50,7 @@ Software developer and open-source contributor focused on systems programming, a
 ### GitHub Streaks
 
 <div align="center">
-  <img src="https://streak-stats.demolab.com?user=adi-coderr&theme=tokyonight&background=000000&hide_border=true" alt="GitHub Streak" />
+  <img src="https://raw.githubusercontent.com/adi-coderr/adi-coderr/main/assets/streak.svg" alt="GitHub Streak" />
 </div>
 
 ---
