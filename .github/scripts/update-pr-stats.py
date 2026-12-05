@@ -6,6 +6,7 @@ with a table showing merged and open PRs per repository.
 
 import os
 import re
+import sys
 import json
 import urllib.request
 import urllib.error
@@ -26,18 +27,26 @@ START_MARKER = "<!-- PR-STATS:START -->"
 END_MARKER = "<!-- PR-STATS:END -->"
 
 
+class FetchError(Exception):
+    """Raised when the GitHub API can't be reached or returns an error."""
+
+
 def gh_request(url):
-    """Make a GET request to the GitHub API and return parsed JSON."""
+    """Make a GET request to the GitHub API and return parsed JSON.
+
+    Raises FetchError on any failure, so partial or empty data is never
+    written to the README.
+    """
     req = urllib.request.Request(url, headers=HEADERS)
     try:
         with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as e:
-        print(f"Error fetching {url}: {e.code} {e.reason}")
-        return []
+        raise FetchError(f"Error fetching {url}: {e.code} {e.reason}") from e
     except urllib.error.URLError as e:
-        print(f"Network error fetching {url}: {e.reason}")
-        return []
+        raise FetchError(f"Network error fetching {url}: {e.reason}") from e
+    except json.JSONDecodeError as e:
+        raise FetchError(f"Invalid JSON from {url}: {e}") from e
 
 
 def fetch_all_search_results(query):
@@ -47,8 +56,8 @@ def fetch_all_search_results(query):
     while True:
         url = f"{GITHUB_API}/search/issues?q={query}&page={page}&per_page=100"
         data = gh_request(url)
-        if not data or not isinstance(data, dict):
-            break
+        if not isinstance(data, dict):
+            raise FetchError(f"Unexpected response from {url}")
         items = data.get("items", [])
         results.extend(items)
         total = data.get("total_count", 0)
@@ -66,7 +75,7 @@ def get_pr_stats(username):
     stats = {}
 
     # Fetch merged PRs
-    merged_prs = fetch_all_search_results(f"type:pr+author:{username}+is:merged")
+    merged_prs = fetch_all_search_results(f"type:pr+author:{username}+is:public+is:merged")
 
     for pr in merged_prs:
         repo_url = pr.get("repository_url", "")
@@ -77,7 +86,7 @@ def get_pr_stats(username):
         stats[repo_name]["merged"] += 1
 
     # Fetch open PRs
-    open_prs = fetch_all_search_results(f"type:pr+author:{username}+is:open")
+    open_prs = fetch_all_search_results(f"type:pr+author:{username}+is:public+is:open")
 
     for pr in open_prs:
         repo_url = pr.get("repository_url", "")
@@ -157,7 +166,8 @@ def update_readme(table_content):
     )
 
     if pattern.search(content):
-        new_content = pattern.sub(replacement, content)
+        # Use a function so the replacement text is inserted literally
+        new_content = pattern.sub(lambda _: replacement, content, count=1)
     else:
         # If markers don't exist, append before the end of file
         new_content = content.rstrip() + f"\n\n{replacement}\n"
@@ -169,12 +179,13 @@ def update_readme(table_content):
 
 
 def main():
-    if not USERNAME:
-        print("❌ GITHUB_USERNAME not set.")
-        return
-
     print(f"Fetching PR stats for @{USERNAME}...")
-    stats = get_pr_stats(USERNAME)
+    try:
+        stats = get_pr_stats(USERNAME)
+    except FetchError as e:
+        print(e)
+        print("Aborting without changing README.md.")
+        sys.exit(1)
     print(f"   Found PRs across {len(stats)} repositories.")
 
     table = build_table(stats, USERNAME)

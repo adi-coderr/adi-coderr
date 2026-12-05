@@ -35,7 +35,7 @@ jobs:
           for path in glob.glob('dist/*.svg'):
               with open(path, 'r', encoding='utf-8') as f:
                   content = f.read()
-              new_content = re.sub(r'(\d+)ms', lambda m: f'{int(m.group(1)) * 4}ms', content)
+              new_content = re.sub(r'(\d*\.?\d+)ms', lambda m: f'{float(m.group(1)) * 4:.3f}'.rstrip('0').rstrip('.') + 'ms', content)
               with open(path, 'w', encoding='utf-8') as f:
                   f.write(new_content)
           print('Snake speed slowed successfully.')
