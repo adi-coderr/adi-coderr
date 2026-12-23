@@ -44,6 +44,7 @@ Software developer and open-source contributor focused on systems programming, a
 - **[Integritas](https://github.com/adi-coderr/Integritas)** — Real-time concrete pavement crack segmentation studio with a UNet/VGG-16 architecture built in PyTorch.
 - **[VirtualCLab-Neural](https://github.com/adi-coderr/VirtualCLab-Neural)** — Chemistry simulation engine featuring reaction analysis, stoichiometry verification, and synthesis literature indexing.
 - **[KshirTrack](https://github.com/adi-coderr/KshirTrack)** — Embedded IoT cold-chain preservation and quality telemetry system built on ESP32 with digital sensor arrays.
+- **[modem-pix](https://github.com/adi-coderr/modem-pix)** — Offline image transfer over audible sound using an FSK acoustic modem with error correction, built as a Python prototype and a browser web app.
 
 ---
 
